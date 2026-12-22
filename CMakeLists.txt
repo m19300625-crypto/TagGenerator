@@ -11,7 +11,7 @@ endif()
 
 add_subdirectory("${JUCE_DIR}" "${CMAKE_BINARY_DIR}/JUCE")
 
-juce_add_plugin(TagGenerator
+juce_generate_juce_header(TagGenerator)
     COMPANY_NAME "TagGenerator"
     IS_SYNTH TRUE
     NEEDS_MIDI_INPUT TRUE
