@@ -17,13 +17,16 @@ jobs:
   build-windows:
     name: Windows (x64)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      
+      - name: Setup MSBuild / Visual Studio Build Tools
+        uses: microsoft/setup-msbuild@v2
       
       - name: Setup CMake
         uses: jwlawson/actions-setup-cmake@v2
