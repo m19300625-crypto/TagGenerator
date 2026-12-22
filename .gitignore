@@ -1,0 +1,33 @@
+# Build directories
+build/
+*_artefacts/
+*.build/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# JUCE (if cloned as submodule)
+JUCE/
+
+# Compiled plugins
+*.vst3
+*.component
+*.app
+*.dll
+*.so
+*.dylib
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.temp
