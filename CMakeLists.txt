@@ -53,7 +53,7 @@ endif()
 # ============================================================================
 # JUCE Plugin Target
 # ============================================================================
-juce_add_plugin(${PLUGIN_NAME}
+juce_add_plugin(TagGenerator
     SOURCES ${PLUGIN_SOURCES}
     RESOURCES Source/Resources/Resources.r
     PRODUCT_NAME "${PLUGIN_NAME}"
