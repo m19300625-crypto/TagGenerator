@@ -1,4 +1,4 @@
-name: Build TagGenerator VST3
+name: Build TagGenerator VST3 (Windows)
 
 on:
   push:
@@ -15,15 +15,13 @@ env:
 
 jobs:
   build-windows:
-    name: Windows (x64)
+    name: Windows VST3 (x64)
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
       
       - name: Setup MSBuild / Visual Studio Build Tools
         uses: microsoft/setup-msbuild@v2
@@ -62,186 +60,28 @@ jobs:
           Compress-Archive -Path "build/TagGenerator_artefacts/Release/VST3/TagGenerator.vst3/*" -DestinationPath "TagGenerator-Windows.vst3.zip" -Force
         shell: pwsh
       
-      - name: Upload Windows artifact
+      - name: Upload Windows VST3 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TagGenerator-Windows
+          name: TagGenerator-Windows-VST3
           path: TagGenerator-Windows.vst3.zip
           retention-days: 30
 
-  build-macos:
-    name: macOS (Universal)
-    runs-on: macos-14
-    timeout-minutes: 45
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      
-      - name: Setup CMake
-        uses: jwlawson/actions-setup-cmake@v2
-        with:
-          cmake-version: ${{ env.CMAKE_VERSION }}
-      
-      - name: Clone JUCE
-        run: |
-          git clone --depth 1 --branch ${{ env.JUCE_VERSION }} https://github.com/juce-framework/JUCE.git JUCE
-      
-      - name: Configure CMake (Universal)
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DJUCE_DIR=./JUCE \
-            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-      
-      - name: Build
-        run: cmake --build build --config Release --parallel
-      
-      - name: Verify outputs
-        run: |
-          echo "=== VST3 ==="
-          ls -la "build/TagGenerator_artefacts/Release/VST3/TagGenerator.vst3/"
-          echo "=== AU ==="
-          ls -la "build/TagGenerator_artefacts/Release/AU/TagGenerator.component/" 2>/dev/null || echo "AU not built"
-          echo "=== Standalone ==="
-          ls -la "build/TagGenerator_artefacts/Release/Standalone/TagGenerator.app/" 2>/dev/null || echo "Standalone not built"
-      
-      - name: Package macOS artifacts
-        run: |
-          ditto -c -k --keepParent "build/TagGenerator_artefacts/Release/VST3/TagGenerator.vst3" "TagGenerator-macOS.vst3.zip"
-          if [ -d "build/TagGenerator_artefacts/Release/AU/TagGenerator.component" ]; then
-            ditto -c -k --keepParent "build/TagGenerator_artefacts/Release/AU/TagGenerator.component" "TagGenerator-macOS.component.zip"
-          fi
-          if [ -d "build/TagGenerator_artefacts/Release/Standalone/TagGenerator.app" ]; then
-            ditto -c -k --keepParent "build/TagGenerator_artefacts/Release/Standalone/TagGenerator.app" "TagGenerator-macOS.app.zip"
-          fi
-      
-      - name: Upload macOS VST3
-        uses: actions/upload-artifact@v4
-        with:
-          name: TagGenerator-macOS-VST3
-          path: TagGenerator-macOS.vst3.zip
-          retention-days: 30
-      
-      - name: Upload macOS AU
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TagGenerator-macOS-AU
-          path: TagGenerator-macOS.component.zip
-          retention-days: 30
-      
-      - name: Upload macOS Standalone
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TagGenerator-macOS-Standalone
-          path: TagGenerator-macOS.app.zip
-          retention-days: 30
-
-  build-linux:
-    name: Linux (VST3 + CLAP)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    
-    steps:
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libfreetype6-dev libx11-dev libxinerama-dev libxcursor-dev \
-            libxrandr-dev libasound2-dev libjack-jackd2-dev libwebkit2gtk-4.1-dev \
-            libcurl4-openssl-dev libssl-dev
-      
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      
-      - name: Setup CMake
-        uses: jwlawson/actions-setup-cmake@v2
-        with:
-          cmake-version: ${{ env.CMAKE_VERSION }}
-      
-      - name: Clone JUCE
-        run: |
-          git clone --depth 1 --branch ${{ env.JUCE_VERSION }} https://github.com/juce-framework/JUCE.git JUCE
-      
-      - name: Configure CMake
-        run: |
-          cmake -B build -DCMAKE_BUILD_TYPE=Release -DJUCE_DIR=./JUCE -DJUCE_BUILD_CLAP=ON
-      
-      - name: Build
-        run: cmake --build build --config Release --parallel
-      
-      - name: Verify outputs
-        run: |
-          echo "=== VST3 ==="
-          ls -la "build/TagGenerator_artefacts/Release/VST3/TagGenerator.vst3/"
-          echo "=== CLAP ==="
-          ls -la "build/TagGenerator_artefacts/Release/CLAP/TagGenerator.clap/" 2>/dev/null || echo "CLAP not built"
-          echo "=== Standalone ==="
-          ls -la "build/TagGenerator_artefacts/Release/Standalone/TagGenerator/" 2>/dev/null || echo "Standalone not built"
-      
-      - name: Package Linux artifacts
-        run: |
-          zip -r TagGenerator-Linux.vst3.zip "build/TagGenerator_artefacts/Release/VST3/TagGenerator.vst3"
-          if [ -d "build/TagGenerator_artefacts/Release/CLAP/TagGenerator.clap" ]; then
-            zip -r TagGenerator-Linux.clap.zip "build/TagGenerator_artefacts/Release/CLAP/TagGenerator.clap"
-          fi
-          if [ -f "build/TagGenerator_artefacts/Release/Standalone/TagGenerator" ]; then
-            zip -r TagGenerator-Linux.standalone.zip "build/TagGenerator_artefacts/Release/Standalone/TagGenerator"
-          fi
-      
-      - name: Upload Linux VST3
-        uses: actions/upload-artifact@v4
-        with:
-          name: TagGenerator-Linux-VST3
-          path: TagGenerator-Linux.vst3.zip
-          retention-days: 30
-      
-      - name: Upload Linux CLAP
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TagGenerator-Linux-CLAP
-          path: TagGenerator-Linux.clap.zip
-          retention-days: 30
-      
-      - name: Upload Linux Standalone
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TagGenerator-Linux-Standalone
-          path: TagGenerator-Linux.standalone.zip
-          retention-days: 30
-
   release:
-    name: Create Release Assets
-    needs: [build-windows, build-macos, build-linux]
+    name: Create Release Asset
+    needs: build-windows
     if: github.event_name == 'release'
     runs-on: ubuntu-latest
     steps:
-      - name: Download all artifacts
+      - name: Download artifact
         uses: actions/download-artifact@v4
         with:
+          name: TagGenerator-Windows-VST3
           path: artifacts
-          merge-multiple: false
-      
-      - name: List downloaded artifacts
-        run: ls -laR artifacts/
       
       - name: Upload to Release
         uses: softprops/action-gh-release@v1
-        if: github.event_name == 'release'
         with:
-          files: |
-            artifacts/TagGenerator-Windows/TagGenerator-Windows.vst3.zip
-            artifacts/TagGenerator-macOS-VST3/TagGenerator-macOS.vst3.zip
-            artifacts/TagGenerator-macOS-AU/TagGenerator-macOS.component.zip
-            artifacts/TagGenerator-macOS-Standalone/TagGenerator-macOS.app.zip
-            artifacts/TagGenerator-Linux-VST3/TagGenerator-Linux.vst3.zip
-            artifacts/TagGenerator-Linux-CLAP/TagGenerator-Linux.clap.zip
-            artifacts/TagGenerator-Linux-Standalone/TagGenerator-Linux.standalone.zip
+          files: artifacts/TagGenerator-Windows.vst3.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
